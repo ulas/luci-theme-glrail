@@ -1,0 +1,122 @@
+{#
+ luci-theme-glrail — GL.iNet (gl-sdk4 4.x) arayüz düzeninde LuCI teması
+ Düzen firmware'deki "home-wrapper" yapısını izler: 50 px başlık, 225 px sol menü, içerik alanı.
+ Yapı LuCI Bootstrap temasının header.ut dosyasını izler (Apache-2.0).
+-#}
+
+{%
+	import { getuid, getspnam } from 'luci.core';
+
+	const boardinfo = ubus.call('system', 'board') ?? {};
+	const hostname = striptags(boardinfo.hostname ?? 'OpenWrt');
+	const model = striptags(boardinfo.model ?? '');
+	const guest = !ctx?.authsession;
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}" data-theme="default">
+	<head>
+		<meta charset="utf-8">
+		<title>{{ striptags(`${boardinfo.hostname ?? '?'}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`) }}</title>
+		<script>
+			/* tema seçimi (default / classic / dark) tarayıcıda saklanır; sayfa çizilmeden uygulanır */
+			try {
+				var t = localStorage.getItem('glrail-theme');
+				if (t === 'classic' || t === 'dark')
+					document.documentElement.setAttribute('data-theme', t);
+			} catch (e) {}
+		</script>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="darkreader-lock">
+		<link rel="stylesheet" href="{{ media }}/base.css">
+		<link rel="stylesheet" href="{{ media }}/cascade.css">
+		<link rel="icon" href="{{ media }}/logo.svg" sizes="any">
+		{% if (dispatched?.css): %}
+		<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">
+		{% endif %}
+		{% if (css): %}
+		<style title="text/css">{{ css }}</style>
+		{% endif %}
+		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+		<script src="{{ resource }}/cbi.js"></script>
+	</head>
+
+	<body class="lang_{{ dispatcher.lang }}{{ guest ? ' gr-guest' : '' }}{{ blank_page ? ' gr-blank' : '' }}" data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
+		{% if (!blank_page): %}
+		<div class="gr">
+			<header class="gr-hd" id="gr-hd">
+				<div class="gr-hd-left">
+					<a class="gr-logo" href="{{ dispatcher.build_url('admin/status/overview') }}" aria-label="{{ hostname }}">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+					</a>
+					<span class="gr-divide"></span>
+					<span class="gr-desc">
+						<span class="gr-host">{{ hostname }}</span>
+						{% if (model && model != hostname): %}<span class="gr-model">{{ model }}</span>{% endif %}
+					</span>
+				</div>
+				<div class="gr-hd-right">
+					<div id="indicators"></div>
+					<div class="gr-pref" id="gr-pref">
+						<button type="button" class="gr-hd-icon" id="gr-pal" aria-haspopup="menu" aria-expanded="false" title="{{ _('Theme') }}" aria-label="{{ _('Theme') }}">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+						</button>
+						<div class="gr-dropdown" id="gr-pmenu" role="menu" hidden>
+							<button type="button" class="gr-dropdown-item" role="menuitemradio" data-pal="default" aria-checked="false">{{ _('Default') }}</button>
+							<button type="button" class="gr-dropdown-item" role="menuitemradio" data-pal="classic" aria-checked="false">Classic</button>
+							<button type="button" class="gr-dropdown-item" role="menuitemradio" data-pal="dark" aria-checked="false">Dark</button>
+						</div>
+					</div>
+					{% if (!guest): %}
+					<span class="gr-divide"></span>
+					<a class="gr-hd-icon" id="gr-logout" href="{{ dispatcher.build_url('admin/logout') }}" title="{{ _('Log out') }}" aria-label="{{ _('Log out') }}">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+					</a>
+					<button type="button" class="gr-hd-icon gr-control" id="gr-control" aria-label="{{ _('Menu') }}" aria-controls="gr-aside" aria-expanded="false">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
+					</button>
+					{% endif %}
+				</div>
+			</header>
+
+			<div class="gr-container">
+				{% if (!guest): %}
+				<aside class="gr-aside" id="gr-aside" aria-label="{{ _('Main menu') }}">
+					<ul class="gr-menu" id="topmenu"></ul>
+				</aside>
+				{% endif %}
+
+				<div class="gr-main" id="gr-main">
+					<div class="gr-view">
+						<div id="maincontent" class="container">
+							{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+								<div class="alert-message warning">
+									<h4>{{ _('No password set!') }}</h4>
+									<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+									{% if (dispatcher.lookup("admin/system/admin")): %}
+									<div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a></div>
+									{% endif %}
+								</div>
+							{% endif %}
+
+							{% if (boardinfo.rootfs_type == "initramfs"): %}
+								<div class="alert-message warning">
+									<h4>{{ _('System running in recovery (initramfs) mode.') }}</h4>
+									<p>{{ _('No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade') }}</p>
+									{% if (dispatcher.lookup("admin/system/flash")): %}
+									<div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/flash") }}">{{ _('Go to firmware upgrade...') }}</a></div>
+									{% endif %}
+								</div>
+							{% endif %}
+
+							<noscript>
+								<div class="alert-message warning">
+									<h4>{{ _('JavaScript required!') }}</h4>
+									<p>{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</p>
+								</div>
+							</noscript>
+
+							<div id="tabmenu" style="display:none"></div>
+		{% endif %}

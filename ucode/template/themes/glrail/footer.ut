@@ -1,0 +1,25 @@
+{#
+ luci-theme-glrail — altbilgi: GL'deki gibi içerik alanının altında sağa yaslı küçük metin.
+-#}
+
+		{% if (!blank_page): %}
+						</div>
+					</div>
+					<footer class="gr-foot">
+						<span>
+							<a href="https://github.com/openwrt/luci" target="_blank" rel="noreferrer">{{ version.luciname }} ({{ version.luciversion }})</a>
+							/
+							<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">{{ version.distname }} {{ version.distversion }} ({{ version.distrevision }})</a>
+							{% if (lua_active): %}
+								/ {{ _('Lua compatibility mode active') }}
+							{% endif %}
+						</span>
+						<ul class="breadcrumb" id="modemenu" style="display:none"></ul>
+					</footer>
+				</div>
+			</div>
+		</div>
+		<script>L.require('menu-glrail')</script>
+		{% endif %}
+	</body>
+</html>
